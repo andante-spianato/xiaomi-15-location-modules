@@ -20,6 +20,24 @@
 
 将所需的 APK 放入本地 `inputs` 目录。构建器从同一个已校验 APK 提取 JNI 库。发行源码仅包含本项目的适配代码；原厂组件由使用者自行提供，其权利归各自权利人。
 
+Linux 示例（从仓库根目录运行）。先设置 `SUPER_IMG` 指向已解包固件中的稀疏 super.img。临时目录需要能容纳解开的分区。
+
+```sh
+(
+  set -eu
+  work=$(mktemp -d)
+  mkdir -p inputs "$work/parts" "$work/product"
+  simg2img "${SUPER_IMG:?set SUPER_IMG first}" "$work/super.raw"
+  lpunpack -p product_a "$work/super.raw" "$work/parts"
+  sudo mount -t erofs -o ro,loop,nosuid,nodev,noexec "$work/parts/product_a.img" "$work/product"
+  trap 'sudo umount "$work/product"' EXIT
+  cp "$work/product/app/FusedLocationProvider/FusedLocationProvider.apk" inputs/
+  cp "$work/product/priv-app/MetokNLP/MetokNLP.apk" inputs/
+  sha256sum inputs/*.apk
+  echo "Extracted partition images are in $work"
+)
+```
+
 ## 构建
 
 需要 Python 3.9 或更高版本。网络模块用 Python 标准库即可构建。融合覆盖包和可选探针还需要 JDK 17、Android SDK Build Tools 和 Android 35 平台的 `android.jar`。在仓库根目录运行。以下是 PowerShell 示例，按本机 SDK 选择已安装的构建工具版本。
