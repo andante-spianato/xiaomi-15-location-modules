@@ -9,6 +9,33 @@
 
 融合模块仅覆盖 Android 的两个资源：`config_enableFusedLocationOverlay=false` 和 `config_fusedLocationProviderPackageName=com.xiaomi.location.fused`。它作用于系统融合接口，Google Play 自身的位置 API 仍可单独使用。两模块均不修改卫星定位驱动。
 
+## Windows 一键打包
+
+从 [v0.2.0 下载 Windows x64 工具](https://github.com/andante-spianato/xiaomi-15-location-modules/releases/download/v0.2.0/DadaLocationKit-win-x64.zip)，解压后双击 `DadaLocationKit-win-x64.exe`，选择一种文件来源，再选输出目录。工具内置本项目已签名的融合选择规则。生成的两个 ZIP 可以在 Magisk 中分别安装。
+
+| 手头已有 | 选哪个入口 | 准备什么 |
+| --- | --- | --- |
+| 同版本国行手机，或装有两款原厂组件的同版手机 | 从已连接的手机读取 | 电脑装好 ADB 并在手机上授权 USB 调试。只读传输两个 APK，约 6 MiB。 |
+| 两份原厂 APK，或本项目旧版的融合、网络模块 ZIP | 选择目录 | 把两份文件放在同一目录；旧模块 ZIP 保留原文件名。支持 APK 和旧模块混合输入。 |
+| 只有对应版本的国行线刷包 | 选择线刷包 | 直接选择 `.tgz`、`.tar` 或已解出的 `super.img`。输出盘为临时 product 分区预留 4 GiB 可用空间。 |
+
+全新 xiaomi.eu 若缺少原厂组件，可以使用线刷包入口或从另一台匹配的设备取得文件。工具校验原厂 APK 的 SHA-256。固件模式还校验 product 分区，Windows 首次使用此模式时从 [erofs-tools 上游](https://github.com/sekaiacg/erofs-tools/releases/tag/v1.9.4-261112) 下载约 4.4 MB，校验固定 SHA-256 后缓存。手机和 APK/旧模块目录模式可以离线使用。
+
+命令行用户可用 `DadaLocationKit-win-x64.exe --adb --out out`，或把 `--adb` 换成线刷包或目录的路径。多设备可加 `--serial 设备号`。在有 Python 3.9+ 的电脑上，也可下载本项目源码和同一 Release 的 `DadaFusedPolicy.apk`，用 `python quick.py 输入路径 --policy DadaFusedPolicy.apk --out out`。Linux/macOS 仅固件模式需要本机提供支持 `--cat` 的 `dump.erofs`。以下各节保留手动提取和从源码编译的方式。
+
+<details>
+<summary>从源码构建 Windows 打包工具</summary>
+
+发布版本使用 Windows x64、CPython 3.14.5（含 Tcl/Tk）和 PyInstaller 6.22.3。在干净的 Python 虚拟环境安装该版本 PyInstaller。将 Release 中的 `DadaFusedPolicy.apk` 放在源码根目录，运行：
+
+```powershell
+python -m PyInstaller --onefile --name DadaLocationKit-win-x64 --add-data "DadaFusedPolicy.apk:." --add-data "network/action.sh:network" quick.py
+```
+
+产物在 `dist/`。快速打包入口固定校验规则 APK 的哈希；需要更换签名或规则的开发者可用下文的 `build.py fused` 完全从源码构建模块。
+
+</details>
+
 ## 准备原厂文件
 
 从匹配版本的国行 fastboot 固件提取 product 分区。例如，在 Linux 上解开 fastboot 固件后，用 `simg2img` 将稀疏 `images/super.img` 转为原始 super 镜像，再用 `lpunpack` 解出 `product_a.img`。以只读方式挂载其 EROFS 文件系统后，取下表中的 APK。也可以直接使用已经提取且哈希匹配的 APK。

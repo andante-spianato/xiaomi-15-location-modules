@@ -1,6 +1,7 @@
 """Build dada location modules from a user-supplied, hash-checked CN firmware APK."""
 import argparse
 import hashlib
+import io
 import os
 from pathlib import Path
 import subprocess
@@ -79,7 +80,7 @@ def check_line(path, digest):
     return f'[ "$(sha256sum "$MODPATH/{path}" | cut -d " " -f 1)" = "{digest}" ] || abort "Checksum mismatch: {path}"\n'
 
 
-def build_module(args, work):
+def build_module(args, work, policy_apk=None):
     fused = args.target == "fused"
     name = FUSED if fused else NETWORK
     stock = args.apk.read_bytes()
@@ -96,13 +97,13 @@ def build_module(args, work):
               + check_line(apk_path, HASHES[name]))
     with ZipFile(result, "w", ZIP_DEFLATED) as module:
         module.writestr(apk_path, stock)
-        with ZipFile(args.apk) as original:
+        with ZipFile(io.BytesIO(stock)) as original:
             for path in original.namelist():
                 if path.startswith("lib/arm64-v8a/") and path.endswith(".so"):
                     module.writestr(f"{folder}/lib/arm64/{Path(path).name}", original.read(path))
         if fused:
-            policy = build_overlay(args, work)
-            path = f"system/product/overlay/{policy.name}"
+            policy = policy_apk if policy_apk is not None else build_overlay(args, work)
+            path = "system/product/overlay/DadaFusedPolicy.apk"
             module.write(policy, path)
             checks += check_line(path, hashlib.sha256(policy.read_bytes()).hexdigest())
         else:

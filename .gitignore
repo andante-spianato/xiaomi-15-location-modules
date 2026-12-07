@@ -1,4 +1,7 @@
 /out/
+/dist/
+/build/
+/*.spec
 /inputs/
 __pycache__/
 *.apk
