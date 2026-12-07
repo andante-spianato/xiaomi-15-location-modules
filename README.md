@@ -11,17 +11,20 @@
 
 ## Windows 一键打包
 
-从 [v0.2.0 下载 Windows x64 工具](https://github.com/andante-spianato/xiaomi-15-location-modules/releases/download/v0.2.0/DadaLocationKit-win-x64.zip)，解压后双击 `DadaLocationKit-win-x64.exe`，选择一种文件来源，再选输出目录。工具内置本项目已签名的融合选择规则。生成的两个 ZIP 可以在 Magisk 中分别安装。
+从 [v0.3.0 下载 Windows x64 工具](https://github.com/andante-spianato/xiaomi-15-location-modules/releases/download/v0.3.0/DadaLocationKit-win-x64.zip)，解压后双击 `DadaLocationKit-win-x64.exe`。首次安装直接点 **从小米官方下载所需数据（5.36 MiB）**，选一个输出目录。工具内置本项目已签名的融合选择规则。生成的两个 ZIP 可以在 Magisk 中分别安装。
 
 | 手头已有 | 选哪个入口 | 准备什么 |
 | --- | --- | --- |
+| 首次装 xiaomi.eu，手头没有原厂文件 | 从小米官方下载所需数据 | 工具向小米官方 CDN 发送两个 HTTP Range 请求，在线还原并校验两个 APK。 |
 | 同版本国行手机，或装有两款原厂组件的同版手机 | 从已连接的手机读取 | 电脑装好 ADB 并在手机上授权 USB 调试。只读传输两个 APK，约 6 MiB。 |
 | 两份原厂 APK，或本项目旧版的融合、网络模块 ZIP | 选择目录 | 把两份文件放在同一目录；旧模块 ZIP 保留原文件名。支持 APK 和旧模块混合输入。 |
 | 只有对应版本的国行线刷包 | 选择线刷包 | 直接选择 `.tgz`、`.tar` 或已解出的 `super.img`。输出盘为临时 product 分区预留 4 GiB 可用空间。 |
 
-全新 xiaomi.eu 若缺少原厂组件，可以使用线刷包入口或从另一台匹配的设备取得文件。工具校验原厂 APK 的 SHA-256。固件模式还校验 product 分区，Windows 首次使用此模式时从 [erofs-tools 上游](https://github.com/sekaiacg/erofs-tools/releases/tag/v1.9.4-261112) 下载约 4.4 MB，校验固定 SHA-256 后缓存。手机和 APK/旧模块目录模式可以离线使用。
+在线模式仅适配上文指定的版本。成功一次的 OTA 响应体共 5,618,948 字节，原包为 8,474,789,452 字节。两个独立的 CDN 可供重试。工具拒绝整包响应，并核验 OTA 数据块和最终 APK 的 SHA-256。[索引来源与校验过程](docs/official-ota.md)
 
-命令行用户可用 `DadaLocationKit-win-x64.exe --adb --out out`，或把 `--adb` 换成线刷包或目录的路径。多设备可加 `--serial 设备号`。在有 Python 3.9+ 的电脑上，也可下载本项目源码和同一 Release 的 `DadaFusedPolicy.apk`，用 `python quick.py 输入路径 --policy DadaFusedPolicy.apk --out out`。Linux/macOS 仅固件模式需要本机提供支持 `--cat` 的 `dump.erofs`。以下各节保留手动提取和从源码编译的方式。
+工具校验原厂 APK 的 SHA-256。本地线刷包模式还校验 product 分区，Windows 首次使用此模式时从 [erofs-tools 上游](https://github.com/sekaiacg/erofs-tools/releases/tag/v1.9.4-261112) 下载约 4.4 MB，校验固定 SHA-256 后缓存。手机和 APK/旧模块目录模式可以离线使用。
+
+命令行用户可用 `DadaLocationKit-win-x64.exe --official --out out`，或把 `--official` 换成 `--adb`、线刷包或目录的路径。多设备可加 `--serial 设备号`。在有 Python 3.9+ 的电脑上，也可下载本项目源码和同一 Release 的 `DadaFusedPolicy.apk`，用 `python quick.py --official --policy DadaFusedPolicy.apk --out out`。Linux/macOS 仅本地线刷包模式需要本机提供支持 `--cat` 的 `dump.erofs`。以下各节保留手动提取和从源码编译的方式。
 
 <details>
 <summary>从源码构建 Windows 打包工具</summary>
@@ -29,7 +32,7 @@
 发布版本使用 Windows x64、CPython 3.14.5（含 Tcl/Tk）和 PyInstaller 6.22.3。在干净的 Python 虚拟环境安装该版本 PyInstaller。将 Release 中的 `DadaFusedPolicy.apk` 放在源码根目录，运行：
 
 ```powershell
-python -m PyInstaller --onefile --name DadaLocationKit-win-x64 --add-data "DadaFusedPolicy.apk:." --add-data "network/action.sh:network" quick.py
+python -m PyInstaller --onefile --name DadaLocationKit-win-x64 --add-data "DadaFusedPolicy.apk:." --add-data "network/action.sh:network" --add-data "official-ota.json:." quick.py
 ```
 
 产物在 `dist/`。快速打包入口固定校验规则 APK 的哈希；需要更换签名或规则的开发者可用下文的 `build.py fused` 完全从源码构建模块。

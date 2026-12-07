@@ -13,6 +13,7 @@ from zipfile import ZipFile
 
 from build import ROOT, FUSED, NETWORK, HASHES, build_module
 from firmware import extract_partition
+from official import official_apks
 
 POLICY_HASH = "35259d99676970d5fb5e92e4dcf79a06578f8802c2d1b4908d30b848b910633b"
 TOOL_URL = ("https://github.com/sekaiacg/erofs-tools/releases/download/v1.9.4-261112/"
@@ -80,13 +81,15 @@ def phone_apks(work, serial):
     return apks
 
 
-def package(source, output, policy, serial=None):
+def package(source, output, policy, serial=None, official=False):
     if not policy.is_file() or sha256(policy.read_bytes()).hexdigest() != POLICY_HASH:
-        raise ValueError("需要 v0.2.0 Release 提供的 DadaFusedPolicy.apk，可用 --policy 指定")
+        raise ValueError("需要本项目 Release 提供的 DadaFusedPolicy.apk，可用 --policy 指定")
     output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output) as temp:
         work = Path(temp).resolve()
-        if source is None:
+        if official:
+            apks = official_apks(work)
+        elif source is None:
             apks = phone_apks(work, serial)
         elif source.is_dir():
             apks = {name: apk_file(source, name, work) for name in PATHS}
@@ -127,7 +130,8 @@ def interactive():
     root.title("小米 15 定位模块")
     root.resizable(False, False)
     choice = tk.StringVar()
-    for label, mode in (("从已连接的同版手机读取（需要 ADB）", "phone"),
+    for label, mode in (("从小米官方下载所需数据（5.36 MiB）", "official"),
+                        ("从已连接的同版手机读取（需要 ADB）", "phone"),
                         ("选择原厂 APK 或旧模块 ZIP 所在目录", "folder"),
                         ("选择国行线刷包（.tgz / .tar / super.img）", "rom")):
         tk.Button(root, text=label, width=46, command=lambda m=mode: choice.set(m)).pack(padx=16, pady=6)
@@ -139,7 +143,7 @@ def interactive():
         if mode == "cancel":
             return
         source = None
-        if mode != "phone":
+        if mode not in ("phone", "official"):
             value = (filedialog.askdirectory(title="选择 APK 或旧模块所在目录") if mode == "folder"
                      else filedialog.askopenfilename(title="选择国行线刷包"))
             if not value:
@@ -147,7 +151,7 @@ def interactive():
             source = Path(value)
         output = filedialog.askdirectory(title="选择两个 Magisk ZIP 的保存目录")
         if output:
-            package(source, Path(output), ROOT / "DadaFusedPolicy.apk")
+            package(source, Path(output), ROOT / "DadaFusedPolicy.apk", official=mode == "official")
             messagebox.showinfo("打包完成", f"两个模块已保存到\n{output}\n可在 Magisk 中分别安装。")
     except Exception as error:
         messagebox.showerror("打包失败", str(error))
@@ -164,13 +168,14 @@ def main():
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("source", nargs="?", type=Path, help="国行线刷包、super.img 或 APK/旧 ZIP 目录")
     group.add_argument("--adb", action="store_true", help="从 USB 调试已授权的同版手机只读提取原厂 APK")
+    group.add_argument("--official", action="store_true", help="从小米官方 OTA 分段下载 5.36 MiB，生成两个模块")
     parser.add_argument("--serial", help="多设备时指定 ADB 设备")
     parser.add_argument("--out", type=Path, default=Path.cwd() / "out")
     parser.add_argument("--policy", type=Path, default=ROOT / "DadaFusedPolicy.apk")
     args = parser.parse_args()
     if args.serial and not args.adb:
         parser.error("--serial 仅用于 --adb")
-    package(args.source, args.out, args.policy, args.serial)
+    package(args.source, args.out, args.policy, args.serial, official=args.official)
 
 
 if __name__ == "__main__":
