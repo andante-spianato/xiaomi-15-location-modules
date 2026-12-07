@@ -1,0 +1,4 @@
+<resources>
+    <bool name="select_dynamically">false</bool>
+    <string name="provider_package" translatable="false">com.xiaomi.location.fused</string>
+</resources>

@@ -1,0 +1,13 @@
+/out/
+/inputs/
+__pycache__/
+*.apk
+*.zip
+*.p12
+*.jks
+*.keystore
+*.img
+*.tar
+*.log
+*.so
+.env

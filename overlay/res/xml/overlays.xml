@@ -1,0 +1,4 @@
+<overlay>
+    <item target="bool/config_enableFusedLocationOverlay" value="@bool/select_dynamically"/>
+    <item target="string/config_fusedLocationProviderPackageName" value="@string/provider_package"/>
+</overlay>

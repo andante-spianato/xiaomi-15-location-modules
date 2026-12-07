@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="local.dada.fusedpolicy" android:versionCode="2" android:versionName="2">
+    <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="35"/>
+    <overlay android:targetPackage="android" android:isStatic="true"
+        android:priority="9999" android:resourcesMap="@xml/overlays"/>
+    <application android:hasCode="false" android:label="Xiaomi fused location policy"/>
+</manifest>
